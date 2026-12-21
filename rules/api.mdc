@@ -1,0 +1,24 @@
+---
+description: Platform API v2 contract for naming, Authorization, strict JSON types, closed bodies, and resource locators.
+---
+
+# v2 contract
+
+- Paths are kebab-case (for example `/v2/phone-numbers`, `/v2/history/a2p-sms`, `/v2/key-value/item`, `/v2/wab-numbers`).
+- Path parameters, query parameters, JSON fields, and `operationId` are camelCase. Schema names are PascalCase.
+- Send access only in the `Authorization` header: `Bearer <jwt>` (or `SID {account_id}/{session_id}`). `X-Api-Key` is not supported in `/v2/**`. The MCP server forwards the header and does not mint tokens — sign a fresh USER JWT (TTL <= 30 s) before every call.
+- Never put `account_id` or `session_id` in tool arguments or request bodies. Pass `childAccountId` / `childAccountIds` only when the operation schema declares them.
+
+## Strict types and closed bodies
+
+- JSON scalar coercion is disabled (`allow-coercion-of-scalars: false`). Match schema types exactly: do not pass `"123"` for an integer, `123` for a string, or `"true"` / `1` for a boolean.
+- Array parameters (`phoneIds`, `ruleId`, `scenarioId`, `applicationId`, `userId`, etc.) require unique elements (`@UniqueElements`); duplicates return HTTP 400.
+- Request bodies are closed (`additionalProperties: false`): any unknown field returns HTTP 400 with `msg` = `unknown field` and the property name in `fieldName`. Exception: `createCallHistoryReport`, `createTransactionHistoryReport`, and `createAuditLogReport` ignore unknown properties.
+
+## Resource locators and mutually exclusive fields
+
+- Conditional locators (`x-conditional-required`, `anyOf`, `oneOf`) must be satisfied: e.g. `getRules` and `getSecrets` require `applicationId` or `applicationName`; `getSecretValue` requires (`applicationId` or `applicationName`) AND (`secretId` or `secretName`); `getUsers` requires `userId`, `applicationId`, or `applicationName`.
+- If both fields of a locator pair are supplied, they must identify the same resource. Exception: in `getPhoneNumbers`, do NOT pass both `applicationId` and `applicationName` together (rejected with HTTP 400).
+- Specific IDs and mass `all*` flags are mutually exclusive (`delApplication`: `applicationId` XOR `allApplications=true`; `delScenario`: `scenarioId` XOR `allScenarios=true`; `delRule`: `ruleId` without scope XOR `allRules=true` with exactly one of `applicationId` or `acrossAllApplications=true`). Never pass `all*=false`.
+- Positioning flags (`first`, `last`, `nextRuleId`/`prevRuleId`, `nextScenarioId`/`prevScenarioId`) are mutually exclusive (at most one). `first` and `last` accept only `true`, never `false`. Positioning is forbidden when `bind=false` in `bindOrUnbindScenarios`.
+- `setKeyValueItem` requires strictly one of `ttl` (`1..7776000`) or `expiresAt` (future UTC <= 90 days), never both.

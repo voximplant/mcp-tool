@@ -1,0 +1,31 @@
+---
+description: Platform API v2 error body, HTTP status mapping, and accepted date/time formats.
+---
+
+# Errors and dates
+
+## Error body
+
+All 4xx/5xx responses (except empty 406) return JSON and an `X-Trace-Id` header:
+
+- `error`: short reason phrase aligned with the HTTP status;
+- `errors[]`: array of `{ msg, code, fieldName? }` (`code` is `400` for proxy validation or a numeric PlatformAPI code `100..9999` / billing `10000..19999`; `fieldName` is normalized to camelCase);
+- `timestamp` (UTC `Z`) and `traceId` (mirrors `X-Trace-Id`).
+
+Always inspect `msg`, `code`, and `fieldName` together. Common status mappings:
+
+- `401`: auth/JWT/session failures (`100`, `135`, `447`, `454`–`456`);
+- `403`: forbidden command/parameter or frozen account (`104`, `131`, `313`, `492` e.g. `withCarrierName=true` without permission);
+- `404`: missing region/record/report/application/KV item (`334`, `341`, `557`, `558`, `getKeyValueItem`);
+- `409`: duplicate name/number (`118`, `129`, `133`, `175`, `335`, `644`, `652`);
+- `422`: insufficient funds, verification required, or user without separate billing (`127`, `281`, `282`, `424`, `573`);
+- `429`: rate limit or concurrent duplicate (`162`, `340`, `515`, `613`);
+- `400`: validation or invalid ID/state (`375 SCENARIO_NOT_BOUND`, `627 SCENARIO_APPLICATION_MISMATCH`, etc.).
+
+## Dates and time zone
+
+The service time zone is UTC.
+
+- **Date-time fields** (`fromDate`, `toDate`, `createdFrom`, `createdTo`, `startDate`, `expiresAt`): RFC 3339 UTC without fractional seconds: `2026-08-01T00:00:00Z` or `2026-08-01T00:00:00+00:00`. Fractional seconds (`.000Z`) and non-UTC offsets (`+03:00`) are rejected. When both bounds are set, `fromDate` must be strictly earlier than `toDate`.
+- **Phone-number calendar filters** (`fromPhoneNextRenewal`, `toPhoneNextRenewal`, `fromPhonePurchaseDate`, `toPhonePurchaseDate`, `fromUnverifiedHoldUntil`, `toUnverifiedHoldUntil`): ISO date `yyyy-MM-dd` (e.g. `2026-08-01`). Do not send a timestamp.
+- **Response timestamps**: UTC with second precision and `Z` suffix (`2026-08-01T00:00:00Z`). Note: `PhoneNumberItem.phonePurchaseDate` is `date-time` in responses even though its GET filters are `date`.

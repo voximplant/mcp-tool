@@ -1,0 +1,23 @@
+---
+description: PATCH semantics, optional GET boolean filters, and confirmation rules for destructive or billable operations.
+---
+
+# PATCH, filters, and safety
+
+## PATCH semantics (`set*Info`)
+
+- Every `PATCH` (`setApplicationInfo`, `setUserInfo`, `setScenarioInfo`, `setSecretInfo`, `setPhoneNumberInfo`, `setWabPhoneNumberInfo`) requires at least one changeable field (`minProperties: 1`). Sending only the identifier returns HTTP 400.
+- Omitting a field on `PATCH` leaves its current value unchanged. Never treat omit as `false` or empty string.
+- Passing an empty string `""` clears `description`, `rulePatternExclude`, and `incomingSmsCallbackUrl`, but triggers an empty-argument error on `setWabPhoneNumberInfo.voicePassword`.
+
+## Optional boolean filters on GET
+
+- Omitting `isBound`, `isBoundToRule`, `isSmsSupported`, `deactivated`, `autoCharge`, `canBeUsed`, or `isCompleted` means **no filter** — do not treat omit as `false`.
+- By contrast, `canceled` (on `getPhoneNumbers`) and `showDeleted` (on `getApplications`, `getUsers`) default to `false`.
+
+## Destructive and billable operations
+
+Do not execute without explicit user confirmation:
+
+- **Billable:** `orderPhoneNumbers`, `transferMoneyBetweenAccountAndUsers`.
+- **Destructive / cascading:** `delApplication` (cascades to users, rules, app-scoped scenarios, and secrets), `deactivatePhoneNumber`, `deleteRecordingFiles`, and any mass deletion using `allApplications=true`, `allRules=true`, `allScenarios=true`, or `acrossAllApplications=true`.
