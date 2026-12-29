@@ -4,12 +4,6 @@ This repository is a file tree that the MCP server reads from a GitHub branch. T
 
 Files in the repository root, including this README, are not served. The server does not filter directories, so files in any other tracked directory, such as `.cursor/`, are served too. Do not merge such a directory into the published branch until the server limits publication to the four catalog directories.
 
-Agents that edit this repository follow `.cursor/skills/maintaining-mcp-catalog/SKILL.md`. After every edit, run the check, which needs Python 3.9+ and PyYAML:
-
-```bash
-python3 .cursor/skills/maintaining-mcp-catalog/scripts/check_catalog.py
-```
-
 ```text
 skills/
   <skill-name>/
@@ -39,7 +33,7 @@ cli/
 
 ## skills/
 
-A procedure the agent carries out itself: when to take on a task and which steps to follow. Do not put a reference document here just for the sake of having a reference — that belongs in `resources/`. A CLI card in `cli/` also does not replace a skill.
+A procedure carried out as a sequence of steps: when to take on a task and which steps to follow. Do not put a reference document here just for the sake of having a reference — that belongs in `resources/`. A CLI card in `cli/` also does not replace a skill.
 
 A skill is a directory with a required `SKILL.md`.
 
@@ -49,17 +43,17 @@ A skill is a directory with a required `SKILL.md`.
 - Files next to `SKILL.md`, including the `references/` subdirectory, belong to that skill (progressive disclosure): `SKILL.md` holds the short algorithm, while tables, matrices, and edge cases go in `references/<topic>.md`. A link from `SKILL.md` points directly to that file, with no chain of nested links.
 - A nested directory with its own `SKILL.md` is a separate skill.
 
-How to use the catalog tools `cliList` / `getCli` is described once, in `skills/cli/catalog/SKILL.md`; cards do not repeat it. CLI procedures live in `skills/cli/<skill-name>/SKILL.md`. The skill gives the agent a short workflow and points to the card for commands, flags, and troubleshooting. Keep the card usable on its own through `getCli`; neither file needs to repeat the other's full contents. The `skills` field in the card is an optional list of MCP skill URIs of already existing skills. Until the skill is added, leave the field empty and do not point at a URI that does not exist.
+How to use the catalog tools `cliList` / `getCli` is described once, in `skills/cli/catalog/SKILL.md`; cards do not repeat it. CLI procedures live in `skills/cli/<skill-name>/SKILL.md`. The skill gives a short workflow and points to the card for commands, flags, and troubleshooting. Keep the card usable on its own through `getCli`; neither file needs to repeat the other's full contents. The `skills` field in the card is an optional list of MCP skill URIs of already existing skills. Until the skill is added, leave the field empty and do not point at a URI that does not exist.
 
 ## rules/
 
-A short constraint that applies every time the agent touches the API. One file is one topic. The text is self-contained: the server serves the file as-is, without parsing frontmatter.
+A short constraint that applies on every API call. One file is one topic. The text is self-contained: the server serves the file as-is, without parsing frontmatter.
 
 `.md` and `.mdc` are both accepted. The file name is the rule topic.
 
 ## resources/
 
-Reference context without required steps: a contract overview, a cross-cutting entity map, and descriptions of domains and their parameters. The format is free; files are arranged in topical subdirectories (`<category>/...`) so the server can serve them as hierarchical URIs and the agent can read only the domain it needs.
+Reference context without required steps: a contract overview, a cross-cutting entity map, and descriptions of domains and their parameters. The format is free; files are arranged in topical subdirectories (`<category>/...`) so the server can serve them as hierarchical URIs and only the needed domain can be read.
 
 ## cli/
 
@@ -109,8 +103,8 @@ The neighboring runtime builds a URI from the file path: for `cli/voximplant-web
 
 | Question | Directory |
 | --- | --- |
-| The agent needs to carry out a sequence of actions | `skills/` (step details go in `references/` next to `SKILL.md`) |
-| The agent needs a procedure specifically for an external CLI | `skills/cli/<skill-name>/SKILL.md` (a CLI card does not replace the skill) |
+| A sequence of actions needs to be carried out | `skills/` (step details go in `references/` next to `SKILL.md`) |
+| A procedure is needed specifically for an external CLI | `skills/cli/<skill-name>/SKILL.md` (a CLI card does not replace the skill) |
 | A condition must not be violated in any call | `rules/` |
 | You need to understand how an area works, without a step-by-step scenario | `resources/` (in topical subdirectories) |
 | You need an external CLI reference: discovery, installation, commands, scenarios, and result interpretation | `cli/<id>/CLI.md` |
