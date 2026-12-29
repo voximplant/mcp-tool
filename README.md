@@ -1,6 +1,14 @@
 # Catalog for the MCP server
 
-This repository is a file tree that the MCP server reads from a GitLab branch. The server publishes directories at the root: `skills/`, `rules/`, `resources/`, and the target directory `cli/`. Any other path, including this README, is not served to the client. A missing directory is an empty list, not an error.
+This repository is a file tree that the MCP server reads from a GitHub branch. The branch is set by `vox.github.branch` in `vox-mcp-server`. Catalog content lives in four root directories: `skills/`, `rules/`, `resources/`, and `cli/`. A missing directory is an empty list, not an error.
+
+Files in the repository root, including this README, are not served. The server does not filter directories, so files in any other tracked directory, such as `.cursor/`, are served too. Do not merge such a directory into the published branch until the server limits publication to the four catalog directories.
+
+Agents that edit this repository follow `.cursor/skills/maintaining-mcp-catalog/SKILL.md`. After every edit, run the check, which needs Python 3.9+ and PyYAML:
+
+```bash
+python3 .cursor/skills/maintaining-mcp-catalog/scripts/check_catalog.py
+```
 
 ```text
 skills/
@@ -62,6 +70,7 @@ A card for an external CLI: how to check for a local installation without downlo
 - Frontmatter must include integer `schemaVersion: 1` and non-empty strings `title`, `description`, `command`.
 - Optional field `skills` is a list of MCP skill URIs. If the field is absent, the catalog treats it as an empty list.
 - Markdown after the frontmatter is returned as a whole and is not parsed by section.
+- For a CLI published on npm, the body has a line that starts with "Checked against `<package>` <version>." It names the last version the card was compared with. Change it only after such a comparison. The server does not read it; the check script does.
 
 Skeleton example:
 
@@ -74,6 +83,8 @@ command: example-cli
 ---
 
 # Example CLI
+
+Checked against `@example/cli` 1.0.0.
 
 Body is returned as a whole.
 ```

@@ -1,5 +1,5 @@
 ---
-name: cli-catalog
+name: catalog
 description: >-
   Finds and reads external CLI cards with cliList and getCli. Use when a task
   needs a Voximplant CLI, a CLI card, or the skill linked from a card.

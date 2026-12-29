@@ -2,9 +2,10 @@
 name: voximplant-webrtc-testing
 description: >-
   Runs local voximplant-test discovery, environment checks, outbound or inbound
-  WebRTC calls, and session verification. Use when testing a Voximplant scenario,
-  IVR, Voice AI bot, listen/callUser flow, doctor/devices/setup, or verify by
-  session id.
+  WebRTC calls, scripted voice conversations with local speech synthesis and
+  recognition, and session verification. Use when testing a Voximplant scenario,
+  IVR, Voice AI bot, multi-turn dialog, bot transcript, listen/callUser flow,
+  doctor/devices/setup, or verify by session id.
 ---
 
 # Voximplant WebRTC testing
@@ -31,9 +32,20 @@ Run each CLI command as one plain command, without `| tail`, `| head`, or other 
 
 ## 3. Run the requested check
 
-- For diagnostics or before a WebRTC call, run `doctor --json` (`doctor --mic --json` for a live mic). Run `setup --json` only if `doctor` returned `error.code: BROWSER_NOT_FOUND` and Chrome/Edge are absent, then rerun the same `doctor` check. For audio inventory or before selecting a specific mic or speaker, run `devices --json`.
+- For diagnostics or before a WebRTC call, run `doctor --json` (`doctor --mic --json` for a live mic, `doctor --mediapipe --json` for `--say`, `--transcribe`, `--classify-audio`, or a script). Run `setup --json` only if `doctor` returned `error.code: BROWSER_NOT_FOUND` and Chrome/Edge are absent, then rerun the same `doctor` check. For audio inventory or before selecting a specific mic or speaker, run `devices --json`.
 - For outbound, use `call --to <target> --json` with options for the requested audio or IVR flow. For inbound, start `listen --json` and keep it running before launching any external trigger (see below). Use the configured Web SDK user for either; use a service-account JSON path for `--wait-log` or `verify`. Do not print passwords or key contents.
 - For a finished session, run `verify --session-id <id> --json` or `verify --trace-id <trace> --json`; it is not a listing command and needs a known identifier.
+
+### Voice AI and speech
+
+Choose how the client speaks:
+
+- A conversation with several turns or checks of the bot's replies: a voice script in a file, `--script <file.json>`.
+- One phrase: `--say "<text>"`, with `--transcribe` to get the reply as text.
+- An exact recording, or a language the synthesis models do not support: `--audio-in <file.wav>`.
+- A person talks to the bot: `--mic`.
+
+The first two need downloaded models. `doctor --mediapipe` exits `0` even without them, so check `mediapipe.cachedModels`. If a model is missing, tell the user its size from the card and get consent, then run `setup --skip-browser --models <list> --json`. Take the step format, model names, and limits from the card's "Local speech features" section.
 
 ### Inbound trigger
 
@@ -43,4 +55,4 @@ For Platform API `startScenarios`, follow `skill://platform/SKILL.md`: sign a fr
 
 ## 4. Check the result
 
-Parse stdout JSON and the exit code together; read progress from stderr. For calls, exit `0` confirms a connection without a detected failure, not audible media, a saved WAV, or a fetched log. Check the evidence requested: media metrics, returned recording paths and the files, or `history.found` and the log result. `history.logTail` is only the last 32 KiB of the log: if the lines you need (for example ASR results) are not there, say the log was truncated rather than that they are missing. If history or the log is still unavailable, use `verify` later with the returned `sessionId` or `traceId` when available. Report what was confirmed and any missing evidence.
+Parse stdout JSON and the exit code together; read progress from stderr. For calls, exit `0` confirms a connection without a detected failure, not audible media, a saved WAV, or a fetched log. Check the evidence requested: `turns` for a script, `media.transcript` for recognition (an empty transcript alone does not prove the bot was silent), media metrics, returned recording paths and the files, or `history.found` and the log result. `history.logTail` is only the last 32 KiB of the log: if the lines you need (for example ASR results) are not there, say the log was truncated rather than that they are missing. If history or the log is still unavailable, use `verify` later with the returned `sessionId` or `traceId` when available. Report what was confirmed and any missing evidence.
